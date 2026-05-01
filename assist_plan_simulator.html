@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>株式会社assist LINEプラン診断シミュレーター</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+  background: #f5f5f3;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 40px 20px;
+}
+
+.page-wrap {
+  width: 100%;
+  max-width: 560px;
+  background: #ffffff;
+  border-radius: 16px;
+  border: 1px solid rgba(0,0,0,0.08);
+  padding: 32px 28px 40px;
+}
+
+.site-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(0,0,0,0.08);
+}
+.site-logo { width: 32px; height: 32px; background: #1D9E75; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+.site-logo svg { width: 20px; height: 20px; fill: #fff; }
+.site-name { font-size: 14px; font-weight: 600; color: #1a1a1a; }
+.site-sub { font-size: 12px; color: #888; margin-top: 1px; }
+
+/* Progress */
+.progress-bar { display: flex; align-items: center; gap: 4px; margin-bottom: 28px; }
+.progress-step { height: 4px; flex: 1; border-radius: 2px; background: #e8e8e6; transition: background 0.3s; }
+.progress-step.done { background: #1D9E75; }
+.progress-step.active { background: #5DCAA5; }
+.progress-label { font-size: 12px; color: #888; text-align: right; min-width: 40px; }
+
+/* Question */
+.q-block { animation: fadeIn 0.25s ease; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+.q-num { font-size: 11px; font-weight: 600; color: #0F6E56; margin-bottom: 8px; letter-spacing: .06em; text-transform: uppercase; }
+.q-text { font-size: 20px; font-weight: 700; color: #1a1a1a; line-height: 1.45; margin-bottom: 8px; }
+.q-sub { font-size: 13px; color: #777; line-height: 1.65; margin-bottom: 24px; }
+
+/* Single choice */
+.choice-list { display: flex; flex-direction: column; gap: 10px; }
+.choice-btn { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border: 1.5px solid #e4e4e2; border-radius: 12px; background: #fff; cursor: pointer; text-align: left; transition: all 0.15s; width: 100%; }
+.choice-btn:hover { border-color: #1D9E75; background: #f0faf6; }
+.choice-icon { width: 36px; height: 36px; border-radius: 50%; background: #f0faf6; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.choice-main { font-size: 15px; font-weight: 600; color: #1a1a1a; }
+.choice-sub { font-size: 12px; color: #888; margin-top: 3px; }
+
+/* Multi choice */
+.multi-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.multi-btn { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border: 1.5px solid #e4e4e2; border-radius: 12px; background: #fff; cursor: pointer; text-align: left; transition: all 0.15s; width: 100%; }
+.multi-btn:hover { border-color: #1D9E75; }
+.multi-btn.selected { border-color: #1D9E75; background: #f0faf6; }
+.multi-check { width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid #ccc; background: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.15s; }
+.multi-btn.selected .multi-check { background: #1D9E75; border-color: #1D9E75; }
+.check-mark { width: 12px; height: 8px; border-left: 2.5px solid #fff; border-bottom: 2.5px solid #fff; transform: rotate(-45deg) translate(1px,-1px); display: none; }
+.multi-btn.selected .check-mark { display: block; }
+
+.next-btn { display: block; width: 100%; padding: 14px; background: #1D9E75; color: #fff; border: none; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+.next-btn:hover { background: #0F6E56; }
+.next-btn:disabled { background: #d0d0ce; color: #aaa; cursor: not-allowed; }
+
+.back-btn { display: inline-block; margin-top: 14px; font-size: 13px; color: #888; background: none; border: none; cursor: pointer; padding: 4px 0; }
+.back-btn:hover { color: #1a1a1a; }
+
+/* Result */
+.result-header { text-align: center; padding: 8px 0 20px; }
+.result-badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 5px 16px; border-radius: 20px; background: #E1F5EE; color: #0F6E56; margin-bottom: 14px; }
+.result-title { font-size: 22px; font-weight: 700; color: #1a1a1a; margin-bottom: 8px; }
+.result-price { font-size: 40px; font-weight: 700; color: #1D9E75; line-height: 1; }
+.result-price-unit { font-size: 15px; color: #888; font-weight: 400; }
+.result-note { font-size: 12px; color: #999; margin-top: 8px; }
+
+.reason-card { border: 1px solid #e8e8e6; border-radius: 12px; padding: 16px 18px; margin: 16px 0; }
+.reason-title { font-size: 12px; font-weight: 600; color: #888; margin-bottom: 10px; text-transform: uppercase; letter-spacing: .05em; }
+.reason-item { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; color: #333; padding: 8px 0; border-bottom: 1px solid #f0f0ee; line-height: 1.55; }
+.reason-item:last-child { border-bottom: none; padding-bottom: 0; }
+.reason-dot { width: 6px; height: 6px; border-radius: 50%; background: #1D9E75; margin-top: 6px; flex-shrink: 0; }
+
+.section-title { font-size: 12px; font-weight: 600; color: #888; margin: 20px 0 10px; text-transform: uppercase; letter-spacing: .05em; }
+.spec-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.spec-box { background: #f7f7f5; border-radius: 10px; padding: 12px 14px; }
+.spec-lbl { font-size: 11px; color: #999; margin-bottom: 4px; }
+.spec-val { font-size: 13px; font-weight: 600; color: #1a1a1a; line-height: 1.4; }
+
+.feat-section { border: 1px solid #e8e8e6; border-radius: 12px; overflow: hidden; margin-top: 10px; }
+.feat-group-title { font-size: 12px; font-weight: 600; color: #777; background: #f7f7f5; padding: 9px 14px; border-bottom: 1px solid #e8e8e6; }
+.feat-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 14px; border-bottom: 1px solid #f0f0ee; font-size: 13px; }
+.feat-row:last-child { border-bottom: none; }
+.feat-name { color: #333; }
+.feat-ok { color: #1D9E75; font-size: 12px; font-weight: 600; }
+.feat-no { color: #bbb; font-size: 12px; }
+
+.alt-section { margin-top: 20px; }
+.alt-title { font-size: 12px; font-weight: 600; color: #888; margin-bottom: 10px; text-transform: uppercase; letter-spacing: .05em; }
+.alt-cards { display: flex; gap: 10px; }
+.alt-card { flex: 1; border: 1px solid #e8e8e6; border-radius: 10px; padding: 12px 14px; background: #fff; }
+.alt-card-label { font-size: 11px; color: #999; margin-bottom: 5px; }
+.alt-card-name { font-size: 13px; font-weight: 600; color: #1a1a1a; }
+.alt-card-price { font-size: 12px; color: #888; margin-top: 3px; }
+
+.restart-btn { display: block; width: 100%; margin-top: 16px; padding: 13px; border: 1.5px solid #e4e4e2; border-radius: 12px; background: #fff; cursor: pointer; font-size: 14px; color: #888; transition: all 0.15s; }
+.restart-btn:hover { background: #f7f7f5; color: #333; }
+</style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <div class="site-header">
+    <div class="site-logo">
+      <svg viewBox="0 0 24 24"><path d="M20 2H4C2.9 2 2 2.9 2 4v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+    </div>
+    <div>
+      <div class="site-name">株式会社assist</div>
+      <div class="site-sub">LINEプラン診断シミュレーター</div>
+    </div>
+  </div>
+
+  <div class="progress-bar">
+    <div class="progress-step" id="ps0"></div>
+    <div class="progress-step" id="ps1"></div>
+    <div class="progress-step" id="ps2"></div>
+    <div class="progress-step" id="ps3"></div>
+    <div class="progress-step" id="ps4"></div>
+    <div class="progress-label" id="prog-label">1 / 5</div>
+  </div>
+
+  <div id="main"></div>
+
+</div>
+
+<script>
+const questions = [
+  { id:'has_account', num:'Q1', type:'single',
+    text:'LINE公式アカウントはすでにお持ちですか？',
+    sub:'アカウントの有無によって、必要なサポートが変わります。',
+    choices:[
+      { icon:'✅', main:'すでに持っている', sub:'運用を改善・強化したい', value:'yes' },
+      { icon:'🆕', main:'まだ持っていない', sub:'新たに始めたい', value:'no' }
+    ]
+  },
+  { id:'friends', num:'Q2', type:'single',
+    text:'現在の友だち数（または目標の友だち数）はどのくらいですか？',
+    sub:'友だち数によって最適なプランのキャパシティが変わります。',
+    choices:[
+      { icon:'🌱', main:'300人以下', sub:'少人数・スモールスタート', value:'basic' },
+      { icon:'🌿', main:'300〜5,000人', sub:'中規模・成長中', value:'lite' },
+      { icon:'🌳', main:'5,000人以上', sub:'大規模・多店舗など', value:'premium' }
+    ]
+  },
+  { id:'self_op', num:'Q3', type:'single',
+    text:'LINE運用は自分（社内）で行いたいですか？それともプロに任せたいですか？',
+    sub:'お任せ度合いによって、コースが大きく変わります。',
+    choices:[
+      { icon:'💪', main:'自分たちで運用したい', sub:'ツールだけ使いこなせればOK', value:'self' },
+      { icon:'🤝', main:'一部サポートしてほしい', sub:'画像作成や配信設定など手伝ってほしい', value:'standard' },
+      { icon:'🙌', main:'できるだけプロに任せたい', sub:'戦略から運用まで丸ごとサポートがほしい', value:'fullsupport' }
+    ]
+  },
+  { id:'purpose', num:'Q4', type:'multi',
+    text:'LINEで特に力を入れたいことは何ですか？',
+    sub:'当てはまるものをすべて選んでください（複数選択可）。',
+    choices:[
+      { icon:'📢', main:'クーポン・キャンペーンの配信', sub:'来店促進・リピーター獲得', value:'campaign' },
+      { icon:'💬', main:'お客様とのチャット対応', sub:'予約受付・問い合わせ対応', value:'chat' },
+      { icon:'📊', main:'顧客データの分析・活用', sub:'セグメント配信・ポイント管理', value:'data' },
+      { icon:'🎯', main:'新規友だちの獲得', sub:'ポップアップ・友だち紹介・ミニゲームなど', value:'acquire' },
+      { icon:'🔰', main:'まずは基本的な活用から', sub:'どれも少しずつ使ってみたい', value:'all' }
+    ]
+  },
+  { id:'budget', num:'Q5', type:'single',
+    text:'月額の予算感を教えてください。',
+    sub:'税抜き金額です。オプション費用は別途かかります。',
+    choices:[
+      { icon:'💴', main:'3万円未満', sub:'できるだけコストを抑えたい', value:'low' },
+      { icon:'💴', main:'3〜5万円程度', sub:'適度なサポートとコストのバランスを重視', value:'mid' },
+      { icon:'💴', main:'5万円以上', sub:'しっかりサポートを受けて成果を出したい', value:'high' }
+    ]
+  }
+];
+
+const planData = {
+  self:        { basic:{name:'セルフ・ベーシック',price:2980}, lite:{name:'セルフ・ライト',price:11800}, premium:{name:'セルフ・プレミアム',price:24800} },
+  standard:    { basic:{name:'スタンダード・ベーシック',price:15800}, lite:{name:'スタンダード・ライト',price:24800}, premium:{name:'スタンダード・プレミアム',price:37800} },
+  fullsupport: { basic:{name:'フルサポート・ベーシック',price:42600}, lite:{name:'フルサポート・ライト',price:51600}, premium:{name:'フルサポート・プレミアム',price:64600} }
+};
+
+const specsMap = {
+  basic:   { sends:'200通/月', friends:'上限300人' },
+  lite:    { sends:'5,000通/月', friends:'上限5,000人' },
+  premium: { sends:'15,000通/月', friends:'上限20,000人' }
+};
+
+const featuresMap = {
+  self: {
+    '顧客対応': { 'LINEチャット':{basic:'○',lite:'○',premium:'○'}, '自動応答':{basic:'○',lite:'○',premium:'○'}, '発券機':{basic:'-',lite:'-',premium:'○'} },
+    '来店誘導': { 'セグメント配信':{basic:'○',lite:'○',premium:'○'}, 'クーポン配布':{basic:'○',lite:'○',premium:'○'}, 'ポイント付与':{basic:'○',lite:'○',premium:'○'}, 'ステップ配信':{basic:'○',lite:'○',premium:'○'}, 'QRコードイベント':{basic:'○',lite:'○',premium:'○'}, 'ポストバックアクション':{basic:'○',lite:'○',premium:'○'}, '会員証':{basic:'○',lite:'○',premium:'○'}, '自動配信スケジュール':{basic:'-',lite:'○',premium:'○'}, 'スタンプラリー':{basic:'-',lite:'-',premium:'○'} },
+    '友だち獲得': { '友だち紹介':{basic:'○',lite:'○',premium:'○'}, 'ポップアップ表示':{basic:'-',lite:'○',premium:'○'}, 'ミニゲーム':{basic:'-',lite:'-',premium:'○'}, '友だち登録用POP':{basic:'-',lite:'-',premium:'-'} },
+    '友だち情報管理': { 'タグ管理':{basic:'○',lite:'○',premium:'○'}, 'コンバージョン計測':{basic:'○',lite:'○',premium:'○'}, 'リッチメニュータブ切り替え':{basic:'○',lite:'○',premium:'○'}, '友だち登録経路分析':{basic:'○',lite:'○',premium:'○'}, 'オリジナル属性':{basic:'-',lite:'-',premium:'-'}, '友だち情報CSV出力':{basic:'-',lite:'-',premium:'○'}, 'アンケート回収':{basic:'-',lite:'-',premium:'○'} }
+  },
+  standard: {
+    '顧客対応': { 'LINEチャット':{basic:'○',lite:'○',premium:'○'}, '自動応答':{basic:'○',lite:'○',premium:'○'}, '発券機':{basic:'-',lite:'-',premium:'○'} },
+    '来店誘導': { 'セグメント配信':{basic:'○',lite:'○',premium:'○'}, 'クーポン配布':{basic:'○',lite:'○',premium:'○'}, 'ポイント付与':{basic:'○',lite:'○',premium:'○'}, 'ステップ配信':{basic:'○',lite:'○',premium:'○'}, 'QRコードイベント':{basic:'○',lite:'○',premium:'○'}, 'ポストバックアクション':{basic:'○',lite:'○',premium:'○'}, '会員証':{basic:'○',lite:'○',premium:'○'}, '自動配信スケジュール':{basic:'-',lite:'○',premium:'○'}, 'スタンプラリー':{basic:'-',lite:'-',premium:'○'} },
+    '友だち獲得': { '友だち紹介':{basic:'○',lite:'○',premium:'○'}, 'ポップアップ表示':{basic:'-',lite:'○',premium:'○'}, 'ミニゲーム':{basic:'-',lite:'-',premium:'○'}, '友だち登録用POP':{basic:'○',lite:'○',premium:'○'} },
+    '友だち情報管理': { 'タグ管理':{basic:'○',lite:'○',premium:'○'}, 'コンバージョン計測':{basic:'○',lite:'○',premium:'○'}, 'リッチメニュータブ切り替え':{basic:'○',lite:'○',premium:'○'}, '友だち登録経路分析':{basic:'○',lite:'○',premium:'○'}, 'オリジナル属性':{basic:'-',lite:'10個',premium:'20個'}, '友だち情報CSV出力':{basic:'-',lite:'-',premium:'○'}, 'アンケート回収':{basic:'-',lite:'-',premium:'○'} }
+  },
+  fullsupport: {
+    '顧客対応': { 'LINEチャット':{basic:'○',lite:'○',premium:'○'}, '自動応答':{basic:'○',lite:'○',premium:'○'}, '発券機':{basic:'-',lite:'-',premium:'○'} },
+    '来店誘導': { 'セグメント配信':{basic:'○',lite:'○',premium:'○'}, 'クーポン配布':{basic:'○',lite:'○',premium:'○'}, 'ポイント付与':{basic:'○',lite:'○',premium:'○'}, 'ステップ配信':{basic:'○',lite:'○',premium:'○'}, 'QRコードイベント':{basic:'○',lite:'○',premium:'○'}, 'ポストバックアクション':{basic:'○',lite:'○',premium:'○'}, '会員証':{basic:'○',lite:'○',premium:'○'}, '自動配信スケジュール':{basic:'-',lite:'○',premium:'○'}, 'スタンプラリー':{basic:'-',lite:'-',premium:'○'} },
+    '友だち獲得': { '友だち紹介':{basic:'○',lite:'○',premium:'○'}, 'ポップアップ表示':{basic:'○',lite:'○',premium:'○'}, 'ミニゲーム':{basic:'-',lite:'-',premium:'○'}, '友だち登録用POP':{basic:'○',lite:'○',premium:'○'} },
+    '友だち情報管理': { 'タグ管理':{basic:'○',lite:'○',premium:'○'}, 'コンバージョン計測':{basic:'○',lite:'○',premium:'○'}, 'リッチメニュータブ切り替え':{basic:'○',lite:'○',premium:'○'}, '友だち登録経路分析':{basic:'○',lite:'○',premium:'○'}, 'オリジナル属性':{basic:'-',lite:'10個',premium:'20個'}, '友だち情報CSV出力':{basic:'-',lite:'-',premium:'○'}, 'アンケート回収':{basic:'-',lite:'-',premium:'○'} }
+  }
+};
+
+const serviceMap = {
+  self:        { setup:'別途オプション（3万円）', images:'自己対応', config:'自己対応', meeting:'別途オプション（1.5万円/月）' },
+  standard:    { setup:'別途オプション（3万円）', images:'2枚/月込み', config:'2回/月込み', meeting:'別途オプション（1.5万円/月）' },
+  fullsupport: { setup:'込み', images:'4枚/月込み', config:'4回/月込み', meeting:'込み（1回/月）' }
+};
+
+const purposeReasons = {
+  campaign:'クーポン配布・ステップ配信・QRコードイベントなど来店促進機能が充実しています。',
+  chat:'LINEチャット・自動応答・発券機能でスムーズな顧客対応が可能です。',
+  data:'セグメント配信・ポイント付与・友だち情報CSV出力などデータ活用機能が揃っています。',
+  acquire:'ポップアップ表示・友だち紹介・ミニゲームで新規友だち獲得を強化できます。',
+  all:'すべての基本機能がセットになっており、幅広い用途に対応しています。'
+};
+
+let answers = {}, multiSelected = [], step = 0;
+
+function deriveResult() {
+  let course = answers.self_op || 'self';
+  const size = answers.friends || 'basic';
+  const budget = answers.budget;
+  const price = planData[course][size].price;
+  if (budget === 'low' && price > 29999 && course === 'fullsupport') course = 'standard';
+  if (budget === 'high' && course === 'self') course = 'standard';
+  return { course, size };
+}
+
+function getReasons() {
+  const reasons = [];
+  const { course, size } = deriveResult();
+  if (answers.has_account === 'no') reasons.push('これからアカウントを開設するため、初期サポートも視野に入れたプランです。');
+  if (size === 'basic') reasons.push('友だち数300人以下のスモールスタートに最適な配信容量です。');
+  if (size === 'lite') reasons.push('友だち数5,000人まで対応できるキャパシティです。');
+  if (size === 'premium') reasons.push('大規模な友だちリストにも対応できる最大容量プランです。');
+  if (course === 'self') reasons.push('自社で運用できるので、ツール費用のみのシンプルな構成です。');
+  if (course === 'standard') reasons.push('画像作成・配信設定を月2回まで代行してもらえます。');
+  if (course === 'fullsupport') reasons.push('初期設定から改善MTG・配信設定まで、プロが丸ごとサポートします。');
+  (answers.purpose || []).forEach(p => { if (purposeReasons[p]) reasons.push(purposeReasons[p]); });
+  return reasons;
+}
+
+function getAlts(course, size) {
+  const alts = [];
+  const courses = ['self','standard','fullsupport'];
+  const ci = courses.indexOf(course);
+  if (ci > 0) alts.push({ course: courses[ci-1], size, label:'費用を抑えたい場合' });
+  if (ci < 2) alts.push({ course: courses[ci+1], size, label:'サポートを厚くしたい場合' });
+  return alts.slice(0,2);
+}
+
+function updateProgress() {
+  const total = questions.length;
+  for (let i = 0; i < total; i++) {
+    const el = document.getElementById('ps'+i);
+    if (i < step) el.className = 'progress-step done';
+    else if (i === step) el.className = 'progress-step active';
+    else el.className = 'progress-step';
+  }
+  document.getElementById('prog-label').textContent = step < total ? (step+1)+' / '+total : '診断結果';
+  if (step >= total) document.querySelectorAll('.progress-step').forEach(el => el.className = 'progress-step done');
+}
+
+function renderQuestion() {
+  updateProgress();
+  const q = questions[step];
+  if (q.type === 'multi') { renderMulti(q); return; }
+  document.getElementById('main').innerHTML = `
+    <div class="q-block">
+      <div class="q-num">${q.num} / Q${questions.length}</div>
+      <div class="q-text">${q.text}</div>
+      <div class="q-sub">${q.sub}</div>
+      <div class="choice-list">
+        ${q.choices.map(c=>`
+          <button class="choice-btn" onclick="answer('${q.id}','${c.value}')">
+            <div class="choice-icon">${c.icon}</div>
+            <div><div class="choice-main">${c.main}</div><div class="choice-sub">${c.sub}</div></div>
+          </button>`).join('')}
+      </div>
+      ${step > 0 ? '<button class="back-btn" onclick="goBack()">← 前の質問に戻る</button>' : ''}
+    </div>`;
+}
+
+function renderMulti(q) {
+  multiSelected = answers[q.id] ? [...answers[q.id]] : [];
+  function buildHTML() {
+    return `
+      <div class="q-block">
+        <div class="q-num">${q.num} / Q${questions.length}</div>
+        <div class="q-text">${q.text}</div>
+        <div class="q-sub">${q.sub}</div>
+        <div class="multi-list">
+          ${q.choices.map(c=>`
+            <button class="multi-btn ${multiSelected.includes(c.value)?'selected':''}" onclick="toggleMulti('${c.value}')">
+              <div class="multi-check"><div class="check-mark"></div></div>
+              <div class="choice-icon">${c.icon}</div>
+              <div><div class="choice-main">${c.main}</div><div class="choice-sub">${c.sub}</div></div>
+            </button>`).join('')}
+        </div>
+        <button class="next-btn" onclick="submitMulti('${q.id}')" ${multiSelected.length===0?'disabled':''}>
+          選択して次へ（${multiSelected.length}件選択中）
+        </button>
+        <button class="back-btn" onclick="goBack()">← 前の質問に戻る</button>
+      </div>`;
+  }
+  document.getElementById('main').innerHTML = buildHTML();
+  window.toggleMulti = function(val) {
+    const i = multiSelected.indexOf(val);
+    if (i>=0) multiSelected.splice(i,1); else multiSelected.push(val);
+    document.getElementById('main').innerHTML = buildHTML();
+  };
+  window.submitMulti = function(id) {
+    if (!multiSelected.length) return;
+    answers[id] = [...multiSelected];
+    step++;
+    if (step >= questions.length) renderResult(); else renderQuestion();
+  };
+}
+
+function renderResult() {
+  updateProgress();
+  const { course, size } = deriveResult();
+  const plan = planData[course][size];
+  const specs = specsMap[size];
+  const services = serviceMap[course];
+  const reasons = getReasons();
+  const alts = getAlts(course, size);
+  const feats = featuresMap[course];
+
+  let featHTML = '';
+  Object.keys(feats).forEach(group => {
+    const rows = Object.entries(feats[group]).map(([name, vals]) => {
+      const v = vals[size];
+      const ok = v !== '-';
+      return `<div class="feat-row"><span class="feat-name">${name}</span><span class="${ok?'feat-ok':'feat-no'}">${ok?(v==='○'?'✓ あり':'✓ '+v):'✗ なし'}</span></div>`;
+    }).join('');
+    featHTML += `<div class="feat-group-title">${group}</div>${rows}`;
+  });
+
+  document.getElementById('main').innerHTML = `
+    <div class="q-block">
+      <div class="result-header">
+        <div class="result-badge">あなたへのおすすめ</div>
+        <div class="result-title">${plan.name}</div>
+        <div class="result-price">¥${plan.price.toLocaleString('ja-JP')}<span class="result-price-unit"> 円 / 月（税抜）</span></div>
+        <div class="result-note">初期費用 0円 ／ 契約期間 3ヵ月〜</div>
+      </div>
+      <div class="reason-card">
+        <div class="reason-title">このプランをおすすめする理由</div>
+        ${reasons.map(r=>`<div class="reason-item"><div class="reason-dot"></div><span>${r}</span></div>`).join('')}
+      </div>
+      <div class="section-title">基本スペック・サービス</div>
+      <div class="spec-row">
+        <div class="spec-box"><div class="spec-lbl">配信通数</div><div class="spec-val">${specs.sends}</div></div>
+        <div class="spec-box"><div class="spec-lbl">友だち上限</div><div class="spec-val">${specs.friends}</div></div>
+        <div class="spec-box"><div class="spec-lbl">初期設定サポート</div><div class="spec-val">${services.setup}</div></div>
+        <div class="spec-box"><div class="spec-lbl">画像作成</div><div class="spec-val">${services.images}</div></div>
+        <div class="spec-box"><div class="spec-lbl">配信設定代行</div><div class="spec-val">${services.config}</div></div>
+        <div class="spec-box"><div class="spec-lbl">改善施策MTG</div><div class="spec-val">${services.meeting}</div></div>
+      </div>
+      <div class="section-title">このプランで使える機能</div>
+      <div class="feat-section">${featHTML}</div>
+      ${alts.length ? `
+        <div class="alt-section">
+          <div class="alt-title">他のプランと比べたい方</div>
+          <div class="alt-cards">
+            ${alts.map(a=>{const ap=planData[a.course][a.size];return`<div class="alt-card"><div class="alt-card-label">${a.label}</div><div class="alt-card-name">${ap.name}</div><div class="alt-card-price">¥${ap.price.toLocaleString('ja-JP')} / 月</div></div>`;}).join('')}
+          </div>
+        </div>` : ''}
+      <button class="restart-btn" onclick="restart()">↺ 最初からやり直す</button>
+    </div>`;
+}
+
+function answer(id, value) {
+  answers[id] = value; step++;
+  if (step >= questions.length) renderResult(); else renderQuestion();
+}
+function goBack() {
+  if (step>0) { step--; delete answers[questions[step].id]; renderQuestion(); }
+}
+function restart() {
+  answers={}; multiSelected=[]; step=0; renderQuestion();
+}
+
+renderQuestion();
+</script>
+</body>
+</html>
